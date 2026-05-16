@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospeda - Gerador de Recibo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --brand: #FF385C;
+    --brand-dark: #D90B38;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --bg: #f9fafb;
+    --white: #ffffff;
+    --success: #10b981;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+/* ===== LAYOUT PRINCIPAL ===== */
+.page-wrapper {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    min-height: 100vh;
+}
+
+/* ===== PAINEL DE FORMULÁRIO (ESQUERDA) ===== */
+.form-panel {
+    background: var(--white);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.form-header {
+    background: linear-gradient(135deg, var(--brand) 0%, #ff6b6b 100%);
+    padding: 24px;
+    color: white;
+}
+
+.form-header .brand-name {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.form-header .brand-sub {
+    font-size: 0.85rem;
+    opacity: 0.85;
+    margin-top: 2px;
+}
+
+.form-body {
+    padding: 24px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.section-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+.section-title:first-child { margin-top: 0; }
+
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.field label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+}
+
+.field input, .field textarea, .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    background: var(--white);
+    transition: all 0.2s;
+    outline: none;
+}
+
+.field input:focus, .field textarea:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(255, 56, 92, 0.1);
+}
+
+.field textarea {
+    resize: vertical;
+    min-height: 60px;
+}
+
+/* ===== LINHA DE HÓSPEDE ===== */
+.guest-card {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    position: relative;
+}
+
+.guest-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.guest-number {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--brand);
+    background: rgba(255, 56, 92, 0.08);
+    padding: 3px 8px;
+    border-radius: 20px;
+}
+
+.btn-remove-guest {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: 0.2s;
+}
+
+.btn-remove-guest:hover {
+    background: #fee2e2;
+    color: #ef4444;
+}
+
+.guest-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.guest-grid .full-width { grid-column: 1 / -1; }
+
+.btn-add-guest {
+    width: 100%;
+    padding: 10px;
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    background: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: 0.2s;
+    margin-bottom: 4px;
+}
+
+.btn-add-guest:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+    background: rgba(255, 56, 92, 0.03);
+}
+
+/* ===== TOTAIS ===== */
+.totals-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.total-row {
+    display: grid;
+    grid-template-columns: 1fr 140px;
+    gap: 10px;
+    align-items: end;
+}
+
+.total-highlight {
+    background: linear-gradient(135deg, rgba(255,56,92,0.05), rgba(255,56,92,0.02));
+    border: 1.5px solid rgba(255,56,92,0.2);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.total-highlight .total-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.total-highlight .total-value {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--brand);
+}
+
+/* ===== BOTÃO PRINCIPAL ===== */
+.form-footer {
+    padding: 20px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--white);
+}
+
+.btn-gerar {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--brand), #ff6b6b);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: 0 4px 15px rgba(255, 56, 92, 0.3);
+}
+
+.btn-gerar:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(255, 56, 92, 0.4);
+}
+
+/* ===== PAINEL DE PREVIEW (DIREITA) ===== */
+.preview-panel {
+    background: #e8e8e8;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+}
+
+.preview-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #999;
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+/* ===== RECIBO (DOCUMENTO) ===== */
+.receipt-doc {
+    background: white;
+    width: 100%;
+    max-width: 720px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    border-radius: 2px;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+    overflow: hidden;
+}
+
+.receipt-header {
+    background: #1a1a2e;
+    color: white;
+    padding: 28px 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.receipt-brand {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: white;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.receipt-brand-sub {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 1px;
+    margin-top: 4px;
+}
+
+.receipt-brand-info {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.5);
+    text-align: right;
+    line-height: 1.6;
+}
+
+.receipt-number-bar {
+    background: #FF385C;
+    padding: 10px 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.receipt-number-bar span {
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.receipt-body {
+    padding: 28px 36px;
+}
+
+.receipt-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+    margin-bottom: 24px;
+    font-size: 13px;
+}
+
+.receipt-info-item .info-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #888;
+    font-weight: 700;
+}
+
+.receipt-info-item .info-value {
+    font-weight: 600;
+    color: #111;
+    margin-top: 2px;
+    min-height: 18px;
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 6px;
+}
+
+.receipt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-bottom: 20px;
+}
+
+.receipt-table thead tr {
+    background: #1a1a2e;
+    color: white;
+}
+
+.receipt-table th {
+    padding: 10px 8px;
+    text-align: left;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.receipt-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #333;
+}
+
+.receipt-table tbody tr:nth-child(even) {
+    background: #fafafa;
+}
+
+.receipt-table tbody tr:empty { display: none; }
+
+.receipt-obs {
+    font-size: 12px;
+    color: #555;
+    padding: 12px;
+    background: #f9f9f9;
+    border-left: 3px solid #FF385C;
+    border-radius: 0 4px 4px 0;
+    margin-bottom: 20px;
+    min-height: 36px;
+}
+
+.receipt-totals {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    margin-bottom: 24px;
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    width: 280px;
+    font-size: 13px;
+    padding: 4px 0;
+    border-bottom: 1px solid #f0f0f0;
+    color: #555;
+}
+
+.totals-row.grand-total {
+    background: #1a1a2e;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    border: none;
+    margin-top: 4px;
+    width: 280px;
+}
+
+.totals-row.grand-total span:last-child {
+    color: #FF385C;
+}
+
+.receipt-payment {
+    border-top: 2px solid #eee;
+    padding-top: 20px;
+    margin-top: 4px;
+}
+
+.payment-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #888;
+    margin-bottom: 12px;
+}
+
+.payment-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+    font-size: 12px;
+}
+
+.payment-item .pay-label {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #aaa;
+}
+
+.payment-item .pay-value {
+    font-weight: 600;
+    color: #111;
+    min-height: 16px;
+}
+
+.receipt-footer {
+    background: #f9f9f9;
+    border-top: 1px solid #eee;
+    padding: 14px 36px;
+    text-align: center;
+    font-size: 10px;
+    color: #999;
+    letter-spacing: 0.5px;
+}
+
+/* ===== PRINT ===== */
+@media print {
+    .form-panel, .preview-label { display: none !important; }
+    
+    .page-wrapper {
+        display: block;
+    }
+    
+    .preview-panel {
+        padding: 0;
+        background: white;
+    }
+    
+    .receipt-doc {
+        box-shadow: none;
+        max-width: 100%;
+        width: 100%;
+    }
+    
+    body, html { 
+        background: white;
+        margin: 0;
+        padding: 0;
+    }
+}
+
+/* ===== MOBILE ===== */
+@media (max-width: 900px) {
+    .page-wrapper {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-panel {
+        height: auto;
+        position: static;
+    }
+    
+    .preview-panel {
+        padding: 24px 16px;
+    }
+    
+    .receipt-header {
+        flex-direction: column;
+        gap: 12px;
+        padding: 20px;
+    }
+    
+    .receipt-brand-info { text-align: left; }
+    .receipt-body { padding: 20px; }
+    .receipt-number-bar { padding: 10px 20px; }
+    
+    .receipt-info-grid { grid-template-columns: 1fr; }
+    .payment-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-wrapper">
+<!-- ===== PAINEL DE FORMULÁRIO ===== -->
+<div class="form-panel">
+    <div class="form-header">
+        <div class="brand-name">HOSPEDA</div>
+        <div class="brand-sub">Gerador de Recibo Profissional</div>
+    </div>
+
+    <div class="form-body">
+        <!-- IMÓVEL -->
+        <div class="section-title">🏠 Dados do Imóvel</div>
+        <div class="field-group">
+            <div class="field">
+                <label>Nome do Imóvel</label>
+                <input type="text" id="f-imovel" placeholder="Ex: Cobertura Vista Mar" oninput="update()">
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label>Anfitrião</label>
+                    <input type="text" id="f-anfitriao" placeholder="Nome completo" oninput="update()">
+                </div>
+                <div class="field">
+                    <label>Período / Mês</label>
+                    <input type="text" id="f-periodo" placeholder="Abril/2026" oninput="update()">
+                </div>
+            </div>
+            <div class="field">
+                <label>Endereço</label>
+                <input type="text" id="f-endereco" placeholder="Rua, número, bairro" oninput="update()">
+            </div>
+        </div>
+
+        <!-- HÓSPEDES -->
+        <div class="section-title">👤 Hóspedes</div>
+        <div id="guests-container"></div>
+        <button class="btn-add-guest" onclick="addGuest()">+ Adicionar Hóspede</button>
+
+        <!-- OBSERVAÇÕES -->
+        <div class="section-title">📝 Observações</div>
+        <div class="field">
+            <textarea id="f-obs" rows="3" placeholder="Observações gerais do período..." oninput="update()"></textarea>
+        </div>
+
+        <!-- TOTAIS -->
+        <div class="section-title">💰 Valores</div>
+        <div class="totals-grid">
+            <div class="field">
+                <label>Limpeza e Lavanderia (R$)</label>
+                <input type="number" id="f-limpeza" placeholder="0,00" oninput="calcTotal()" min="0" step="0.01">
+            </div>
+            <div class="field">
+                <label>Multa por Cancelamento (R$)</label>
+                <input type="number" id="f-multa" placeholder="0,00" oninput="calcTotal()" min="0" step="0.01">
+            </div>
+            <div class="total-highlight">
+                <div class="total-label">💵 Total ao Anfitrião</div>
+                <div class="total-value" id="f-total-display">R$ 0,00</div>
+            </div>
+        </div>
+
+        <!-- PAGAMENTO -->
+        <div class="section-title">🏦 Dados de Pagamento</div>
+        <div class="field-group">
+            <div class="field-row">
+                <div class="field">
+                    <label>Data do Pagamento</label>
+                    <input type="text" id="f-data-pag" placeholder="dd/mm/aaaa" oninput="update()">
+                </div>
+                <div class="field">
+                    <label>Banco</label>
+                    <input type="text" id="f-banco" placeholder="Ex: Nubank" oninput="update()">
+                </div>
+            </div>
+            <div class="field">
+                <label>Nome da Conta</label>
+                <input type="text" id="f-conta" placeholder="Titular da conta" oninput="update()">
+            </div>
+            <div class="field">
+                <label>Chave Pix</label>
+                <input type="text" id="f-pix" placeholder="CPF, email ou telefone" oninput="update()">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-footer">
+        <button class="btn-gerar" onclick="window.print()">🖨️ Imprimir / Salvar como PDF</button>
+    </div>
+</div>
+
+<!-- ===== PAINEL DE PREVIEW ===== -->
+<div class="preview-panel">
+    <div class="preview-label">📄 Preview em Tempo Real</div>
+    
+    <div class="receipt-doc">
+        <!-- Cabeçalho -->
+        <div class="receipt-header">
+            <div>
+                <div class="receipt-brand">HOSPEDA</div>
+                <div class="receipt-brand-sub">Gestão em Locação por Temporada</div>
+            </div>
+            <div class="receipt-brand-info">
+                R. Prof. Sabino Silva, s/n<br>
+                Chame-Chame, Salvador/BA<br>
+                hospedagestao@hotmail.com<br>
+                (71) 99274-5733
+            </div>
+        </div>
+
+        <!-- Barra de número -->
+        <div class="receipt-number-bar">
+            <span>RECIBO DE REPASSE</span>
+            <span id="r-numero">Nº 71.0001.04.2026</span>
+        </div>
+
+        <!-- Corpo -->
+        <div class="receipt-body">
+            <!-- Info do imóvel -->
+            <div class="receipt-info-grid">
+                <div class="receipt-info-item">
+                    <div class="info-label">Imóvel / Recibo para</div>
+                    <div class="info-value" id="r-imovel">—</div>
+                </div>
+                <div class="receipt-info-item">
+                    <div class="info-label">Número de Locação</div>
+                    <div class="info-value" id="r-locacao">—</div>
+                </div>
+                <div class="receipt-info-item">
+                    <div class="info-label">Anfitrião</div>
+                    <div class="info-value" id="r-anfitriao">—</div>
+                </div>
+                <div class="receipt-info-item">
+                    <div class="info-label">Período da Locação</div>
+                    <div class="info-value" id="r-periodo">—</div>
+                </div>
+                <div class="receipt-info-item" style="grid-column: 1 / -1;">
+                    <div class="info-label">Endereço</div>
+                    <div class="info-value" id="r-endereco">—</div>
+                </div>
+            </div>
+
+            <!-- Tabela de hóspedes -->
+            <table class="receipt-table">
+                <thead>
+                    <tr>
+                        <th>Hóspede</th>
+                        <th>Cód. Reserva</th>
+                        <th>Data</th>
+                        <th>Vlr. Diária</th>
+                        <th>Taxa Airbnb</th>
+                    </tr>
+                </thead>
+                <tbody id="r-guests"></tbody>
+            </table>
+
+            <!-- Observações -->
+            <div class="receipt-obs" id="r-obs">Sem observações.</div>
+
+            <!-- Totais -->
+            <div class="receipt-totals">
+                <div class="totals-row">
+                    <span>Subtotal das Diárias</span>
+                    <strong id="r-subtotal">R$ 0,00</strong>
+                </div>
+                <div class="totals-row">
+                    <span>Limpeza e Lavanderia</span>
+                    <strong id="r-limpeza">R$ 0,00</strong>
+                </div>
+                <div class="totals-row" id="r-multa-row">
+                    <span>Multa por Cancelamento</span>
+                    <strong id="r-multa">R$ 0,00</strong>
+                </div>
+                <div class="totals-row grand-total">
+                    <span>Total ao Anfitrião</span>
+                    <span id="r-total">R$ 0,00</span>
+                </div>
+            </div>
+
+            <!-- Pagamento -->
+            <div class="receipt-payment">
+                <div class="payment-title">Informações de Pagamento / Repasse</div>
+                <div class="payment-grid">
+                    <div class="payment-item">
+                        <div class="pay-label">Data do Pagamento</div>
+                        <div class="pay-value" id="r-data-pag">—</div>
+                    </div>
+                    <div class="payment-item">
+                        <div class="pay-label">Banco</div>
+                        <div class="pay-value" id="r-banco">—</div>
+                    </div>
+                    <div class="payment-item">
+                        <div class="pay-label">Nome da Conta</div>
+                        <div class="pay-value" id="r-conta">—</div>
+                    </div>
+                    <div class="payment-item">
+                        <div class="pay-label">Chave Pix</div>
+                        <div class="pay-value" id="r-pix">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="receipt-footer">
+            Documento gerado pela Hospeda Gestão em Locação · hospedagestao@hotmail.com · (71) 99274-5733
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+// ===== NUMERAÇÃO AUTOMÁTICA =====
+let numeroLocacao = '';
+(function() {
+    let ultimo = localStorage.getItem('hospeda_seq') ?? 29;
+    ultimo = parseInt(ultimo) + 1;
+    localStorage.setItem('hospeda_seq', ultimo);
+    const seq = String(ultimo).padStart(4, '0');
+    const hoje = new Date();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const ano = hoje.getFullYear();
+    numeroLocacao = `71.${seq}.${mes}.${ano}`;
+    document.getElementById('r-numero').textContent = `Nº ${numeroLocacao}`;
+    document.getElementById('r-locacao').textContent = numeroLocacao;
+})();
+
+// ===== GERENCIAMENTO DE HÓSPEDES =====
+let guestCount = 0;
+
+function addGuest() {
+    guestCount++;
+    const id = guestCount;
+    const container = document.getElementById('guests-container');
+    
+    const card = document.createElement('div');
+    card.className = 'guest-card';
+    card.id = `guest-card-${id}`;
+    card.innerHTML = `
+        <div class="guest-card-header">
+            <span class="guest-number">Hóspede ${id}</span>
+            <button class="btn-remove-guest" onclick="removeGuest(${id})" title="Remover">✕</button>
+        </div>
+        <div class="guest-grid">
+            <div class="field full-width">
+                <label>Nome do Hóspede</label>
+                <input type="text" id="g-nome-${id}" placeholder="Nome completo" oninput="update()">
+            </div>
+            <div class="field">
+                <label>Código da Reserva</label>
+                <input type="text" id="g-codigo-${id}" placeholder="HMXXXXXX" oninput="update()">
+            </div>
+            <div class="field">
+                <label>Data da Estadia</label>
+                <input type="text" id="g-data-${id}" placeholder="01/04 – 05/04" oninput="update()">
+            </div>
+            <div class="field">
+                <label>Valor da Diária (R$)</label>
+                <input type="number" id="g-valor-${id}" placeholder="0,00" oninput="calcTotal()" min="0" step="0.01">
+            </div>
+            <div class="field">
+                <label>Taxa Airbnb (R$)</label>
+                <input type="number" id="g-taxa-${id}" placeholder="0,00" oninput="calcTotal()" min="0" step="0.01">
+            </div>
+        </div>
+    `;
+    container.appendChild(card);
+    update();
+}
+
+function removeGuest(id) {
+    const card = document.getElementById(`guest-card-${id}`);
+    if (card) card.remove();
+    update();
+    calcTotal();
+}
+
+// ===== FORMATAÇÃO DE MOEDA =====
+function fmtBRL(val) {
+    return 'R$ ' + parseFloat(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ===== CÁLCULO AUTOMÁTICO =====
+function calcTotal() {
+    // Soma diárias de todos os hóspedes
+    let subtotal = 0;
+    const cards = document.querySelectorAll('.guest-card');
+    cards.forEach(card => {
+        const id = card.id.replace('guest-card-', '');
+        const valor = parseFloat(document.getElementById(`g-valor-${id}`)?.value || 0);
+        const taxa = parseFloat(document.getElementById(`g-taxa-${id}`)?.value || 0);
+        subtotal += valor - taxa;
+    });
+
+    const limpeza = parseFloat(document.getElementById('f-limpeza').value || 0);
+    const multa = parseFloat(document.getElementById('f-multa').value || 0);
+    const total = subtotal + limpeza + multa;
+
+    // Atualiza display lateral
+    document.getElementById('f-total-display').textContent = fmtBRL(total);
+
+    // Atualiza recibo
+    document.getElementById('r-subtotal').textContent = fmtBRL(subtotal);
+    document.getElementById('r-limpeza').textContent = fmtBRL(limpeza);
+    document.getElementById('r-multa').textContent = fmtBRL(multa);
+    document.getElementById('r-total').textContent = fmtBRL(total);
+
+    // Esconde linha de multa se for zero
+    document.getElementById('r-multa-row').style.display = multa > 0 ? 'flex' : 'none';
+
+    update();
+}
+
+// ===== ATUALIZAÇÃO DO PREVIEW =====
+function update() {
+    const set = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val || '—';
+    };
+
+    set('r-imovel', document.getElementById('f-imovel')?.value);
+    set('r-anfitriao', document.getElementById('f-anfitriao')?.value);
+    set('r-periodo', document.getElementById('f-periodo')?.value);
+    set('r-endereco', document.getElementById('f-endereco')?.value);
+    set('r-obs', document.getElementById('f-obs')?.value || 'Sem observações.');
+    set('r-data-pag', document.getElementById('f-data-pag')?.value);
+    set('r-banco', document.getElementById('f-banco')?.value);
+    set('r-conta', document.getElementById('f-conta')?.value);
+    set('r-pix', document.getElementById('f-pix')?.value);
+
+    // Rebuild tabela de hóspedes
+    const tbody = document.getElementById('r-guests');
+    tbody.innerHTML = '';
+    const cards = document.querySelectorAll('.guest-card');
+    
+    if (cards.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#aaa; padding: 20px; font-style:italic;">Nenhum hóspede adicionado</td></tr>';
+        return;
+    }
+
+    cards.forEach(card => {
+        const id = card.id.replace('guest-card-', '');
+        const nome   = document.getElementById(`g-nome-${id}`)?.value || '';
+        const codigo = document.getElementById(`g-codigo-${id}`)?.value || '';
+        const data   = document.getElementById(`g-data-${id}`)?.value || '';
+        const valor  = document.getElementById(`g-valor-${id}`)?.value || '';
+        const taxa   = document.getElementById(`g-taxa-${id}`)?.value || '';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${nome || '—'}</td>
+            <td>${codigo || '—'}</td>
+            <td>${data || '—'}</td>
+            <td>${valor ? fmtBRL(valor) : '—'}</td>
+            <td>${taxa ? fmtBRL(taxa) : '—'}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// Inicializa com 1 hóspede já na tela
+addGuest();
+</script>
+</body>
+</html>
